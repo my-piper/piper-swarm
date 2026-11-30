@@ -7,11 +7,21 @@ networks:
   monitoring:
     driver: overlay
 
+# Swarm sends configs to every node, so the global promtail finds its file on
+# each of them (a bind mount exists only on the node that ran `make up`).
+# Configs can't change: the name carries a hash of the file, see the Makefile.
+configs:
+  promtail:
+    name: promtail-${PROMTAIL_CONFIG_HASH}
+    file: ../config/promtail/config.yaml
+
 services:
   promtail:
     image: grafana/promtail:2.9.0
+    configs:
+      - source: promtail
+        target: /etc/promtail/config.yaml
     volumes:
-      - ../config/promtail/config.yaml:/etc/promtail/config.yaml:ro
       - /var/run/docker.sock:/var/run/docker.sock:ro
       - /var/lib/docker/containers:/var/lib/docker/containers
     env_file:
