@@ -3,8 +3,26 @@ x-piper: &piper
   image: ghcr.io/my-piper/piper:${PIPER_IMAGE_TAG}
   env_file:
     - ../config/piper.env
+  stop_grace_period: 60s
+
+x-deploy: &deploy
+  update_config:
+    parallelism: 1
+    delay: 15s
+    order: start-first
+    failure_action: rollback
+    monitor: 90s
+    max_failure_ratio: 0
+  rollback_config:
+    parallelism: 1
+    delay: 15s
+    order: start-first
+    failure_action: pause
+    monitor: 90s
+    max_failure_ratio: 0
 
 x-worker-deploy: &worker-deploy
+  <<: *deploy
   placement:
     constraints:
       - node.labels.piper-worker==true
@@ -14,10 +32,6 @@ x-worker-deploy: &worker-deploy
     reservations:
       memory: 200m
   replicas: 1
-  update_config:
-    parallelism: 1
-    delay: 5s
-    order: start-first
 
 x-worker: &worker
   <<: *piper
@@ -52,18 +66,25 @@ services:
       - ingress
       - deno
     healthcheck:
-      test: curl --fail http://localhost/health || exit 1
-      interval: 60s
-      retries: 5
-      start_period: 10s
-      timeout: 10s
+      test:
+        [
+          "CMD",
+          "curl",
+          "--fail",
+          "--silent",
+          "--show-error",
+          "--max-time",
+          "3",
+          "http://localhost/health",
+        ]
+      interval: 5s
+      retries: 3
+      start_period: 60s
+      timeout: 5s
     command: ["server"]
     deploy:
-      replicas: ${BACKEND_REPLICAS:-1}
-      update_config:
-        parallelism: 1
-        delay: 5s
-        order: start-first
+      <<: *deploy
+      replicas: ${BACKEND_REPLICAS:-2}
       placement:
         constraints:
           - node.labels.piper-backend==true
@@ -73,6 +94,9 @@ services:
         - "traefik.http.routers.backend.rule=Host(`${DOMAIN}`)"
         - "traefik.http.routers.backend.middlewares=security-headers,remove-headers"
         - "traefik.http.services.backend.loadbalancer.server.port=80"
+        - "traefik.http.services.backend.loadbalancer.healthcheck.path=/health"
+        - "traefik.http.services.backend.loadbalancer.healthcheck.interval=5s"
+        - "traefik.http.services.backend.loadbalancer.healthcheck.timeout=3s"
         - "traefik.http.middlewares.security-headers.headers.frameDeny=true"
         - "traefik.http.middlewares.security-headers.headers.sslRedirect=true"
         - "traefik.http.middlewares.security-headers.headers.contentTypeNosniff=true"
@@ -89,7 +113,7 @@ services:
         - "traefik.http.middlewares.security-headers.headers.accessControlAllowCredentials=true"
         - "traefik.http.middlewares.remove-headers.headers.customResponseHeaders.Server="
         - "traefik.http.middlewares.remove-headers.headers.customResponseHeaders.X-Powered-By="
-        - "traefik.docker.network=piper_ingress"
+        - "traefik.swarm.network=piper_ingress"
       resources:
         reservations:
           memory: 250m
@@ -164,14 +188,11 @@ services:
       - database
     command: ["periodic"]
     deploy:
+      <<: *deploy
       placement:
         constraints:
           - node.labels.piper-periodic==true
       replicas: 1
-      update_config:
-        parallelism: 1
-        delay: 5s
-        order: start-first
       resources:
         limits:
           memory: 4g
@@ -186,6 +207,7 @@ services:
       - ingress
     command: ["sockets"]
     deploy:
+      <<: *deploy
       placement:
         constraints:
           - node.labels.piper-sockets==true
@@ -194,12 +216,8 @@ services:
         - "traefik.http.routers.sockets.entrypoints=http"
         - "traefik.http.routers.sockets.rule=Host(`${DOMAIN}`) && PathPrefix(`/socket.io/`)"
         - "traefik.http.services.sockets.loadbalancer.server.port=80"
-        - "traefik.docker.network=piper_ingress"
+        - "traefik.swarm.network=piper_ingress"
       replicas: 1
-      update_config:
-        parallelism: 1
-        delay: 5s
-        order: start-first
       resources:
         limits:
           memory: 4g
@@ -213,6 +231,7 @@ services:
       - ingress
     command: ["oauth"]
     deploy:
+      <<: *deploy
       placement:
         constraints:
           - node.labels.piper-oauth==true
@@ -223,12 +242,8 @@ services:
         - "traefik.http.routers.oauth.middlewares=piper-oauth-strip"
         - "traefik.http.middlewares.piper-oauth-strip.stripprefix.prefixes=/oauth"
         - "traefik.http.services.oauth.loadbalancer.server.port=80"
-        - "traefik.docker.network=piper_ingress"
+        - "traefik.swarm.network=piper_ingress"
       replicas: 1
-      update_config:
-        parallelism: 1
-        delay: 5s
-        order: start-first
       resources:
         limits:
           memory: 1g
@@ -242,14 +257,11 @@ services:
       - database
     command: ["metrics"]
     deploy:
+      <<: *deploy
       labels:
         - "prometheus-port=80"
         - "prometheus-job=piper"
       replicas: 1
-      update_config:
-        parallelism: 1
-        delay: 5s
-        order: start-first
       resources:
         limits:
           memory: 1g
@@ -264,14 +276,11 @@ services:
       - deno
     command: ["registry"]
     deploy:
+      <<: *deploy
       labels:
-        - "prometheus-port=80"
+        - "prometheus-port=8085"
         - "prometheus-job=registry"
       replicas: 1
-      update_config:
-        parallelism: 1
-        delay: 5s
-        order: start-first
       resources:
         limits:
           memory: 1g

@@ -30,6 +30,11 @@ networks:
   monitoring:
     driver: overlay
 
+configs:
+  seaweedfs-filer:
+    name: ${SWARM_STACK_NAME}_seaweedfs-filer-${SEAWEEDFS_FILER_CONFIG_HASH:?Deploy with make up to compute the filer config hash}
+    file: ../config/seaweedfs/filer.toml
+
 volumes:
   seaweedfs-master-data:
   seaweedfs-redis-data:
@@ -95,8 +100,9 @@ services:
       - "-ip.bind=0.0.0.0"
       - "-master=seaweedfs-master:9333"
       - "-metricsPort=9327"
-    volumes:
-      - ../config/seaweedfs/filer.toml:/etc/seaweedfs/filer.toml:ro
+    configs:
+      - source: seaweedfs-filer
+        target: /etc/seaweedfs/filer.toml
     deploy:
       placement:
         constraints:

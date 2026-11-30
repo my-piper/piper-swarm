@@ -7,7 +7,7 @@ networks:
 
 services:
   deno:
-    image: ghcr.io/my-piper/piper-deno:sha-40328a1
+    image: ghcr.io/my-piper/piper-deno:sha-523b2ac
     networks:
       - deno
       - monitoring

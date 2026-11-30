@@ -1,5 +1,4 @@
 ---
-
 volumes:
   mongo-data:
 
@@ -16,8 +15,7 @@ services:
       - database
     volumes:
       - mongo-data:/data/db
-    ports:
-      - "27017:27017"
+
     deploy:
       placement:
         constraints:

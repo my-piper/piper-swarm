@@ -22,6 +22,7 @@ BACKUP_LATEST_CONFIGS=${BACKUP_DIR}/configs/latest
 
 BACKUP_CONFIG_ARCHIVE=${BACKUP_DIR_CONFIGS}/$(shell date +%d%m%Y_%H-%M).tar.gz
 
+up: export SEAWEEDFS_FILER_CONFIG_HASH := $(shell sha256sum config/seaweedfs/filer.toml | cut -c1-16)
 up:
 	docker stack deploy ${SWARM_FILES} ${SWARM_STACK_NAME} --with-registry-auth
 

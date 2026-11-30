@@ -36,6 +36,53 @@ make up
 make status
 ```
 
+### Piper rolling deployments
+
+`components/piper.yaml` uses one-at-a-time, start-first updates and rollbacks.
+Failed updates automatically roll back, with a 90-second failure-monitoring
+window per task. Containers get up to 60 seconds to shut down after SIGTERM.
+
+The backend defaults to two replicas (`BACKEND_REPLICAS` overrides this). Its
+`/health` check gates Swarm readiness, and Traefik also probes `/health` before
+keeping a backend in rotation. The endpoint must report success only when the
+application is ready to serve requests. The 60-second health-check start period
+allows startup failures; a successful check can mark the container ready sooner.
+
+For deployment without interrupted requests:
+
+- Keep `BACKEND_REPLICAS` at least 2 and reserve capacity on eligible nodes for
+  one extra task per service during updates. Multiple services may update at once.
+- The application must handle SIGTERM, drain in-flight requests and finish active
+  jobs within the grace period. A grace period alone does not implement draining.
+  Routing removal must also be coordinated with Traefik's service discovery.
+- Keep database migrations and shared state compatible with both image versions
+  while old and new tasks overlap.
+- OAuth, sockets, workers and other Piper services have no readiness probes
+  configured here. Add application-specific probes before treating their
+  start-first updates as readiness-gated. Worker and periodic tasks must tolerate
+  overlapping instances without processing jobs twice.
+- Existing WebSocket connections cannot transfer between containers. Clients
+  must reconnect when their container stops; scaling sockets additionally
+  requires compatible session routing and shared state.
+
+These settings improve rolling-update availability, but do not guarantee
+zero downtime for the entire stack or protect against node/proxy failures.
+Validate a deployment under continuous HTTP traffic and active jobs/connections
+in staging before relying on it in production.
+
+### Updating the SeaweedFS filer config
+
+Edit `config/seaweedfs/filer.toml`, then run `make up`. The deployment uses
+`sha256sum` to include a content hash in the stack-scoped Swarm config name.
+Changed content creates a new config and updates the filer service; unchanged
+content reuses the existing config. The filer restarts when its config changes.
+
+Old configs are retained for rollback. Remove obsolete versions with
+`docker config rm <config-name>` only after they are no longer needed or in use.
+When deploying directly with `docker stack deploy`, export
+`SEAWEEDFS_FILER_CONFIG_HASH` as the first 16 characters of the file's SHA-256
+hash and set `SWARM_STACK_NAME` to the stack being deployed.
+
 ## Docker
 
 ```shell
@@ -60,3 +107,19 @@ docker node update --label-add seaweedfs-filer=true art-piper-1
 scraped as `job="deno"` on port `9464` (`/metrics`); its Grafana dashboard is
 `grafana/piper-deno.json` in the
 [piper-deno](https://github.com/my-piper/piper-deno) repository.
+
+## Clickhouse
+
+```sql
+CREATE USER admin IDENTIFIED BY '';
+GRANT ALL ON *.* TO admin WITH GRANT OPTION;
+
+CREATE USER grafana IDENTIFIED BY '<>';
+GRANT SELECT ON piper.* TO grafana;
+GRANT SELECT ON system.* TO grafana;
+GRANT dictGet ON piper.* TO grafana;
+
+
+CREATE USER piper IDENTIFIED BY 'llOQwFzqAE2Z0de0';
+GRANT ALL ON piper.* TO piper;
+```

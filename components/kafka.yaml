@@ -1,5 +1,4 @@
 ---
-
 networks:
   database:
     driver: overlay
@@ -40,7 +39,5 @@ services:
       - database
     depends_on:
       - kafka
-    ports:
-      - "4444:8080"
     env_file:
       - ../config/kafka/ui.env.config
