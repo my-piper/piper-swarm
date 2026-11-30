@@ -120,9 +120,10 @@ services:
         - "traefik.http.services.backend.loadbalancer.healthcheck.interval=5s"
         - "traefik.http.services.backend.loadbalancer.healthcheck.timeout=3s"
         # The probes are for Swarm and Traefik, which call the task directly:
-        # refuse them at the edge.
+        # refuse them at the edge. Express matches routes case-insensitively
+        # and with a trailing slash, so the rule must too.
         - "traefik.http.routers.probes.entrypoints=http"
-        - "traefik.http.routers.probes.rule=Host(`${DOMAIN}`) && (Path(`/livez`) || Path(`/readyz`) || Path(`/oauth/livez`) || Path(`/oauth/readyz`))"
+        - "traefik.http.routers.probes.rule=Host(`${DOMAIN}`) && PathRegexp(`(?i)^/(oauth/)?(livez|readyz)/?$$`)"
         - "traefik.http.routers.probes.priority=1000"
         - "traefik.http.routers.probes.service=backend"
         - "traefik.http.routers.probes.middlewares=probes-deny"
