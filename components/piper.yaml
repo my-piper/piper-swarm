@@ -1,9 +1,29 @@
 ---
+# Liveness only: Swarm restarts a task that fails its healthcheck, so it must
+# not depend on Mongo or Redis (see piper docs/health-checks.md).
+x-livez: &livez
+  test:
+    [
+      "CMD",
+      "curl",
+      "--fail",
+      "--silent",
+      "--show-error",
+      "--max-time",
+      "3",
+      "http://localhost/livez",
+    ]
+  interval: 15s
+  retries: 3
+  start_period: 60s
+  timeout: 5s
+
 x-piper: &piper
   image: ghcr.io/my-piper/piper:${PIPER_IMAGE_TAG}
   env_file:
     - ../config/piper.env
   stop_grace_period: 60s
+  healthcheck: *livez
 
 x-deploy: &deploy
   update_config:
@@ -41,6 +61,8 @@ x-worker: &worker
     - deno
   volumes:
     - piper-npm-cache:/var/npm-cache
+  # workers get 120 s to finish their jobs on SIGTERM
+  stop_grace_period: 130s
   deploy:
     <<: *worker-deploy
 
@@ -75,7 +97,7 @@ services:
           "--show-error",
           "--max-time",
           "3",
-          "http://localhost/health",
+          "http://localhost/livez",
         ]
       interval: 5s
       retries: 3
@@ -94,9 +116,17 @@ services:
         - "traefik.http.routers.backend.rule=Host(`${DOMAIN}`)"
         - "traefik.http.routers.backend.middlewares=security-headers,remove-headers"
         - "traefik.http.services.backend.loadbalancer.server.port=80"
-        - "traefik.http.services.backend.loadbalancer.healthcheck.path=/health"
+        - "traefik.http.services.backend.loadbalancer.healthcheck.path=/readyz"
         - "traefik.http.services.backend.loadbalancer.healthcheck.interval=5s"
         - "traefik.http.services.backend.loadbalancer.healthcheck.timeout=3s"
+        # The probes are for Swarm and Traefik, which call the task directly:
+        # refuse them at the edge.
+        - "traefik.http.routers.probes.entrypoints=http"
+        - "traefik.http.routers.probes.rule=Host(`${DOMAIN}`) && (Path(`/livez`) || Path(`/readyz`) || Path(`/oauth/livez`) || Path(`/oauth/readyz`))"
+        - "traefik.http.routers.probes.priority=1000"
+        - "traefik.http.routers.probes.service=backend"
+        - "traefik.http.routers.probes.middlewares=probes-deny"
+        - "traefik.http.middlewares.probes-deny.ipallowlist.sourcerange=127.0.0.1/32"
         - "traefik.http.middlewares.security-headers.headers.frameDeny=true"
         - "traefik.http.middlewares.security-headers.headers.sslRedirect=true"
         - "traefik.http.middlewares.security-headers.headers.contentTypeNosniff=true"
@@ -160,19 +190,12 @@ services:
       <<: *worker-deploy
       replicas: ${SET_LAUNCHES_IO_REPLICAS:-1}
 
-  update_users_balance:
+  set_launches_errors:
     <<: *worker
-    command: ["update_users_balance"]
+    command: ["set_launches_errors"]
     deploy:
       <<: *worker-deploy
-      replicas: ${UPDATE_USERS_BALANCE_REPLICAS:-1}
-
-  record_pipelines_usage:
-    <<: *worker
-    command: ["record_pipelines_usage"]
-    deploy:
-      <<: *worker-deploy
-      replicas: ${RECORD_PIPELINES_USAGE_REPLICAS:-1}
+      replicas: ${SET_LAUNCHES_ERRORS_REPLICAS:-1}
 
   update_packages:
     <<: *worker
@@ -275,6 +298,19 @@ services:
       - database
       - deno
     command: ["registry"]
+    healthcheck:
+      <<: *livez
+      test:
+        [
+          "CMD",
+          "curl",
+          "--fail",
+          "--silent",
+          "--show-error",
+          "--max-time",
+          "3",
+          "http://localhost:8085/livez",
+        ]
     deploy:
       <<: *deploy
       labels:
