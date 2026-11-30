@@ -323,3 +323,53 @@ services:
           memory: 1g
         reservations:
           memory: 250m
+
+  # MCP server for AI agents (piper ADR 0015): offers Deploys as tools. Only
+  # `/mcp` and `/mcp/...` are routed; its `/livez`, `/readyz`, `/health` and
+  # `/metrics` stay internal.
+  mcp:
+    <<: *piper
+    networks:
+      - monitoring
+      - database
+      - ingress
+    command: ["mcp"]
+    # calls still waiting for their launch get 30 s to answer on SIGTERM
+    stop_grace_period: 40s
+    healthcheck:
+      <<: *livez
+      test:
+        [
+          "CMD",
+          "curl",
+          "--fail",
+          "--silent",
+          "--show-error",
+          "--max-time",
+          "3",
+          "http://localhost:8087/livez",
+        ]
+    deploy:
+      <<: *deploy
+      replicas: ${MCP_REPLICAS:-1}
+      placement:
+        constraints:
+          - node.labels.piper-backend==true
+      labels:
+        - "traefik.enable=true"
+        - "traefik.http.routers.mcp.entrypoints=http"
+        - "traefik.http.routers.mcp.rule=Host(`${DOMAIN}`) && (Path(`/mcp`) || PathPrefix(`/mcp/`))"
+        - "traefik.http.routers.mcp.priority=100"
+        - "traefik.http.routers.mcp.middlewares=remove-headers"
+        - "traefik.http.services.mcp.loadbalancer.server.port=8087"
+        - "traefik.http.services.mcp.loadbalancer.healthcheck.path=/readyz"
+        - "traefik.http.services.mcp.loadbalancer.healthcheck.interval=5s"
+        - "traefik.http.services.mcp.loadbalancer.healthcheck.timeout=3s"
+        - "traefik.swarm.network=piper_ingress"
+        - "prometheus-port=8087"
+        - "prometheus-job=mcp"
+      resources:
+        limits:
+          memory: 1g
+        reservations:
+          memory: 250m
