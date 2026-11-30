@@ -123,3 +123,24 @@ GRANT dictGet ON piper.* TO grafana;
 CREATE USER piper IDENTIFIED BY 'llOQwFzqAE2Z0de0';
 GRANT ALL ON piper.* TO piper;
 ```
+
+## MCP server
+
+The `mcp` service is Piper's MCP server for AI agents (piper ADR 0015,
+`docs/backend-http-contracts.md`). Traefik routes only `/mcp` and `/mcp/...` on
+`${DOMAIN}` to it, on port `8087`. Its `/livez`, `/readyz`, `/health` and
+`/metrics` are not routed: Swarm checks `/livez` on the task, Traefik checks
+`/readyz` and vmagent scrapes `/metrics` as `job="mcp"`. It runs on the
+`piper-backend` nodes, and `MCP_REPLICAS` (default 1) sets how many tasks run.
+
+Agents connect with a user's API token:
+
+```shell
+claude mcp add --transport http piper https://${DOMAIN}/mcp --header "Authorization: Bearer <api token>"
+```
+
+Optional settings in `config/piper.env`: `MCP_CALL_TIMEOUT` (ms a call waits
+for its launch, default 300000), `MCP_POLL_INTERVAL` (default 1000) and
+`MCP_MAX_BLOCKED` (calls one task lets wait at once, default 100; `0` never
+waits). `stop_grace_period` is 40 s, so calls still waiting get the 30 s
+shutdown grace to answer.
