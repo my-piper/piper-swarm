@@ -43,6 +43,10 @@ x-deploy: &deploy
 
 x-worker-deploy: &worker-deploy
   <<: *deploy
+  # every replica serves /metrics on its -h health port (WORKER_PORT, 80)
+  labels:
+    - "prometheus-port=80"
+    - "prometheus-job=piper-worker"
   placement:
     constraints:
       - node.labels.piper-worker==true
