@@ -103,7 +103,11 @@ docker node update --label-add seaweedfs-filer=true art-piper-1
 ## Monitoring
 
 `vmagent` scrapes every service on the `monitoring` network that has
-`prometheus-job` and `prometheus-port` deploy labels. The `deno` service is
+`prometheus-job` and `prometheus-port` deploy labels, on `/metrics` unless a
+`prometheus-path` label names another path. Redpanda is scraped as
+`job="redpanda"` on port `9644` (`/public_metrics`); its Grafana dashboard is
+`grafana/redpanda-ops.json`, generated with `rpk generate grafana-dashboard
+--dashboard operations` and filtered by the `project` label. The `deno` service is
 scraped as `job="deno"` on port `9464` (`/metrics`); its Grafana dashboard is
 `grafana/piper-deno.json` in the
 [piper-deno](https://github.com/my-piper/piper-deno) repository.
