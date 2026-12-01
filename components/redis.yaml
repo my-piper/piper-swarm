@@ -16,6 +16,9 @@ services:
       - database
     volumes:
       - redis-data:/data
+    # noeviction: BullMQ requires it; writes fail instead of the task being killed
+    environment:
+      - REDIS_ARGS=--maxmemory 1536mb --maxmemory-policy noeviction
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 10s
@@ -26,6 +29,11 @@ services:
       placement:
         constraints:
           - node.labels.redis==true
+      resources:
+        limits:
+          memory: 2g
+        reservations:
+          memory: 512m
 
   exporter-redis:
     image: oliver006/redis_exporter:v1.54.0
@@ -38,3 +46,8 @@ services:
       labels:
         - "prometheus-port=9121"
         - "prometheus-job=redis"
+      resources:
+        limits:
+          memory: 128m
+        reservations:
+          memory: 64m

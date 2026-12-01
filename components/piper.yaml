@@ -18,10 +18,14 @@ x-livez: &livez
   start_period: 60s
   timeout: 5s
 
+# Memory (see README "Resources"): the heap cap keeps V8 well under the
+# container limit, so a leak restarts one task instead of an OOM kill.
 x-piper: &piper
   image: ghcr.io/my-piper/piper:${PIPER_IMAGE_TAG}
   env_file:
     - ../config/piper.env
+  environment:
+    NODE_OPTIONS: "--max-old-space-size=320"
   stop_grace_period: 60s
   healthcheck: *livez
 
@@ -52,13 +56,16 @@ x-worker-deploy: &worker-deploy
       - node.labels.piper-worker==true
   resources:
     limits:
-      memory: 4g
+      memory: 768m
     reservations:
-      memory: 200m
+      cpus: "0.05"
+      memory: 256m
   replicas: 1
 
 x-worker: &worker
   <<: *piper
+  environment:
+    NODE_OPTIONS: "--max-old-space-size=512"
   networks:
     - monitoring
     - database
@@ -150,8 +157,11 @@ services:
         - "traefik.http.middlewares.remove-headers.headers.customResponseHeaders.X-Powered-By="
         - "traefik.swarm.network=piper_ingress"
       resources:
+        limits:
+          memory: 512m
         reservations:
-          memory: 250m
+          cpus: "0.05"
+          memory: 256m
 
   process_rapid_nodes:
     <<: *worker
@@ -216,9 +226,10 @@ services:
       replicas: 1
       resources:
         limits:
-          memory: 4g
+          memory: 512m
         reservations:
-          memory: 250m
+          cpus: "0.05"
+          memory: 192m
 
   sockets:
     <<: *piper
@@ -241,9 +252,10 @@ services:
       replicas: 1
       resources:
         limits:
-          memory: 4g
+          memory: 512m
         reservations:
-          memory: 250m
+          cpus: "0.05"
+          memory: 192m
 
   oauth:
     <<: *piper
@@ -267,9 +279,10 @@ services:
       replicas: 1
       resources:
         limits:
-          memory: 1g
+          memory: 512m
         reservations:
-          memory: 250m
+          cpus: "0.05"
+          memory: 192m
 
   metrics:
     <<: *piper
@@ -285,9 +298,10 @@ services:
       replicas: 1
       resources:
         limits:
-          memory: 1g
+          memory: 512m
         reservations:
-          memory: 250m
+          cpus: "0.05"
+          memory: 192m
 
   registry:
     <<: *piper
@@ -317,9 +331,10 @@ services:
       replicas: 1
       resources:
         limits:
-          memory: 1g
+          memory: 512m
         reservations:
-          memory: 250m
+          cpus: "0.05"
+          memory: 192m
 
   # MCP server for AI agents (piper ADR 0015): offers Deploys as tools. Only
   # `/mcp` and `/mcp/...` are routed; its `/livez`, `/readyz`, `/health` and
@@ -367,6 +382,7 @@ services:
         - "prometheus-job=mcp"
       resources:
         limits:
-          memory: 1g
+          memory: 512m
         reservations:
-          memory: 250m
+          cpus: "0.05"
+          memory: 256m

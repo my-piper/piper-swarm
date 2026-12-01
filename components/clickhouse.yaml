@@ -24,3 +24,9 @@ services:
       placement:
         constraints:
           - node.labels.clickhouse==true
+      resources:
+        limits:
+          memory: 8g
+        reservations:
+          cpus: "1"
+          memory: 2g

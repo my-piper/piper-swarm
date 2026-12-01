@@ -33,3 +33,8 @@ services:
       placement:
         constraints:
           - node.role==manager
+      resources:
+        limits:
+          memory: 512m
+        reservations:
+          memory: 128m
