@@ -1,0 +1,79 @@
+---
+networks:
+  database:
+    driver: overlay
+  monitoring:
+    driver: overlay
+
+volumes:
+  redpanda-data:
+
+services:
+  # Named `kafka` on purpose: the app defaults to kafka:9092 and the ClickHouse
+  # Kafka engine tables have kafka:9092 hardcoded in their migrations.
+  kafka:
+    image: redpandadata/redpanda:v26.2.7
+    command:
+      - redpanda
+      - start
+      - --kafka-addr=internal://0.0.0.0:9092
+      - --advertise-kafka-addr=internal://kafka:9092
+      - --rpc-addr=0.0.0.0:33145
+      - --advertise-rpc-addr=kafka:33145
+      # Shares the node with other services: no core pinning, fixed memory.
+      - --overprovisioned
+      - --smp=1
+      - --memory=1G
+      - --reserve-memory=0M
+      - --check=false
+      # The image's redpanda.yaml is a dev-container setup: rpk would skip
+      # fsync, and it seeds dev cluster defaults. Restore production behaviour.
+      - --unsafe-bypass-fsync=false
+      - --set
+      - redpanda.developer_mode=false
+      # Cluster properties below are seeded on first start only; afterwards
+      # change them with `rpk cluster config set`.
+      - --set
+      - redpanda.write_caching_default=false
+      - --set
+      - redpanda.storage_min_free_bytes=5368709120
+      # kafkajs relies on broker-side topic auto-creation.
+      - --set
+      - redpanda.auto_create_topics_enabled=true
+    networks:
+      - database
+      # For vmagent to scrape 9644. Accepted trade-off: the Admin API on the
+      # same port has no auth and is reachable from the monitoring network.
+      - monitoring
+    volumes:
+      - redpanda-data:/var/lib/redpanda/data
+    healthcheck:
+      test: ["CMD-SHELL", "rpk cluster health | grep -qE 'Healthy:\\s+true'"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    deploy:
+      labels:
+        - "prometheus-job=redpanda"
+        - "prometheus-port=9644"
+        - "prometheus-path=/public_metrics"
+      placement:
+        constraints:
+          - node.labels.kafka==true
+      resources:
+        limits:
+          memory: 1536m
+        reservations:
+          memory: 1g
+
+  redpanda-console:
+    image: redpandadata/console:v3.14.0
+    networks:
+      - database
+    env_file:
+      - ../config/redpanda/console.env.config
+    deploy:
+      resources:
+        limits:
+          memory: 512m
