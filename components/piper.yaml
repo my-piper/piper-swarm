@@ -195,13 +195,6 @@ services:
       <<: *worker-deploy
       replicas: ${SET_LAUNCHES_IO_REPLICAS:-1}
 
-  set_launches_errors:
-    <<: *worker
-    command: ["set_launches_errors"]
-    deploy:
-      <<: *worker-deploy
-      replicas: ${SET_LAUNCHES_ERRORS_REPLICAS:-1}
-
   update_packages:
     <<: *worker
     command: ["update_packages"]

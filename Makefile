@@ -27,16 +27,12 @@ BACKUP_CONFIG_ARCHIVE=${BACKUP_DIR_CONFIGS}/$(shell date +%d%m%Y_%H-%M).tar.gz
 
 up: export SEAWEEDFS_FILER_CONFIG_HASH := $(shell sha256sum config/seaweedfs/filer.toml | cut -c1-16)
 up:
-	docker stack deploy ${SWARM_FILES} ${SWARM_STACK_NAME} --with-registry-auth
+	docker stack deploy ${SWARM_FILES} ${SWARM_STACK_NAME} --prune --with-registry-auth
 
 status:
 	docker stack services ${SWARM_STACK_NAME}
 
-.PHONY: install
-install:
-	./install/install.sh
-
-.PHONY: backup-mongo
+..PHONY: backup-mongo
 backup-mongo:
 	@mkdir -p $(BACKUP_DIR_MONGO)
 	rm -rf ${BACKUP_DIR_MONGO}/*

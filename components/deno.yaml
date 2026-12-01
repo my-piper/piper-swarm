@@ -25,6 +25,6 @@ services:
         order: start-first
       resources:
         limits:
-          memory: 512m
+          memory: 1g
         reservations:
-          memory: 512m
+          memory: 1g
