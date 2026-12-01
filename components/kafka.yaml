@@ -17,10 +17,17 @@ services:
       - kafka-data:/var/lib/kafka/data
     env_file:
       - ../config/kafka/kafka.env.config
+    environment:
+      KAFKA_HEAP_OPTS: "-Xms1g -Xmx1g"
     deploy:
       placement:
         constraints:
           - node.labels.kafka==true
+      resources:
+        limits:
+          memory: 2560m
+        reservations:
+          memory: 1536m
 
   exporter-kafka:
     image: danielqsj/kafka-exporter:v1.8.0
@@ -32,6 +39,11 @@ services:
       labels:
         - "prometheus-job=kafka"
         - "prometheus-port=9308"
+      resources:
+        limits:
+          memory: 128m
+        reservations:
+          memory: 64m
 
   kafka-ui:
     image: provectuslabs/kafka-ui:v0.7.2
@@ -41,3 +53,9 @@ services:
       - kafka
     env_file:
       - ../config/kafka/ui.env.config
+    deploy:
+      resources:
+        limits:
+          memory: 768m
+        reservations:
+          memory: 512m

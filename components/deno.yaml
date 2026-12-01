@@ -14,8 +14,16 @@ services:
     environment:
       - PER_WORKER_MEMORY_MB=128
       - ALLOW_IMPORT_HOSTS=registry:8085
+      # Bound native memory outside V8: glibc arenas and libvips threads
+      # (sharp). PER_WORKER_MEMORY_MB does not apply to Web Workers.
+      - MALLOC_ARENA_MAX=2
+      - VIPS_CONCURRENCY=2
     deploy:
       replicas: ${DENO_REPLICAS:-5}
+      # next to the workers that call it, off the database node
+      placement:
+        constraints:
+          - node.labels.piper-worker==true
       labels:
         - "prometheus-job=deno"
         - "prometheus-port=9464"
@@ -25,6 +33,6 @@ services:
         order: start-first
       resources:
         limits:
-          memory: 1g
+          memory: 1536m
         reservations:
-          memory: 1g
+          memory: 512m

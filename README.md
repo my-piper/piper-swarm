@@ -70,6 +70,27 @@ zero downtime for the entire stack or protect against node/proxy failures.
 Validate a deployment under continuous HTTP traffic and active jobs/connections
 in staging before relying on it in production.
 
+### Resources
+
+Every service sets a memory limit and reservation in `deploy.resources`.
+
+- **Reservation** = the task's usual use (about p95). Swarm only uses it to
+  place tasks; it sets nothing aside. Sum per node stays well inside RAM minus
+  what the host keeps (4 GiB on piper-2/3, 16 GiB on piper-1 for page cache), and
+  piper-2 or piper-3 alone must hold every Piper worker, backend and deno task.
+- **Limit** = about 1.5x the highest use seen, at least 2x current use. It stops
+  one runaway task from taking the node down; limits may add up to more than RAM.
+- **Node.js heap**: `NODE_OPTIONS=--max-old-space-size` at about 65% of the limit
+  (`x-piper` 320 for 512m, `x-worker` 512 for 768m), so a leak restarts the task
+  before the cgroup OOM-kills it. Change both together.
+- **Internal caches** fit inside their limit: ClickHouse
+  (`config/clickhouse/config.d/memory.xml`), Kafka `KAFKA_HEAP_OPTS`, Mongo
+  `--wiredTigerCacheSizeGB`, Redis `maxmemory` (`noeviction`, BullMQ needs it).
+- **CPU**: small reservations only, no CPU limits (throttling stalls Node's event
+  loop and the databases).
+
+Check usage with `docker stats --no-stream` before changing a value.
+
 ### Updating the SeaweedFS filer config
 
 Edit `config/seaweedfs/filer.toml`, then run `make up`. The deployment uses

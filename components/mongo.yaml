@@ -15,11 +15,17 @@ services:
       - database
     volumes:
       - mongo-data:/data/db
-
+    # explicit, so the cache can't outgrow the container limit
+    command: ["--wiredTigerCacheSizeGB", "1"]
     deploy:
       placement:
         constraints:
           - node.labels.mongo==true
+      resources:
+        limits:
+          memory: 3g
+        reservations:
+          memory: 1g
 
   exporter-mongo:
     image: percona/mongodb_exporter:0.41.2
@@ -35,3 +41,8 @@ services:
       labels:
         - "prometheus-job=mongo"
         - "prometheus-port=9216"
+      resources:
+        limits:
+          memory: 128m
+        reservations:
+          memory: 64m

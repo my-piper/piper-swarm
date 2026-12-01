@@ -1,0 +1,6 @@
+<clickhouse>
+  <!-- ClickHouse sizes "RAM" from the container's cgroup limit (deploy.resources
+       in components/clickhouse.yaml): stop allocating at 80% of it instead of
+       being OOM-killed. -->
+  <max_server_memory_usage_to_ram_ratio>0.8</max_server_memory_usage_to_ram_ratio>
+</clickhouse>
