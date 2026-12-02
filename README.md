@@ -128,9 +128,13 @@ GRANT SELECT ON system.* TO grafana;
 GRANT dictGet ON piper.* TO grafana;
 
 
-CREATE USER piper IDENTIFIED BY 'llOQwFzqAE2Z0de0';
+CREATE USER piper IDENTIFIED BY '<>';
 GRANT ALL ON piper.* TO piper;
 GRANT TABLE ENGINE ON KAFKA TO piper;
+
+CREATE USER backup IDENTIFIED BY '<>';
+GRANT BACKUP ON piper.* TO backup;
+GRANT WRITE ON DISK TO backup;
 ```
 
 ## MCP server

@@ -12,7 +12,7 @@ services:
   # Named `kafka` on purpose: the app defaults to kafka:9092 and the ClickHouse
   # Kafka engine tables have kafka:9092 hardcoded in their migrations.
   kafka:
-    image: redpandadata/redpanda:v26.2.7
+    image: redpandadata/redpanda:v26.3.1
     command:
       - redpanda
       - start
@@ -68,7 +68,7 @@ services:
           memory: 1g
 
   redpanda-console:
-    image: redpandadata/console:v3.14.0
+    image: redpandadata/console:v3.15.0
     networks:
       - database
     env_file:

@@ -1,4 +1,5 @@
 -include config/swarm.env
+-include config/backup.env
 export
 
 SWARM_SOURCES=$(shell find ./components -name "*.yaml" ! -path "*/jobs/*")
@@ -58,7 +59,7 @@ backup-clickhouse:
 		exit 1; \
 	fi
 	@echo "Create backup Clickhouse from container ${CONTAINER_ID_CLICKHOUSE}..."
-	docker exec -i ${CONTAINER_ID_CLICKHOUSE} clickhouse-client --query "BACKUP DATABASE piper TO Disk('backups', 'clickhouse-backup')"
+	@CLICKHOUSE_PASSWORD="$${BACKUP_CLICKHOUSE_PASSWORD}" docker exec -i -e CLICKHOUSE_PASSWORD ${CONTAINER_ID_CLICKHOUSE} clickhouse-client --user ${BACKUP_CLICKHOUSE_USER} --query "BACKUP DATABASE piper TO Disk('backups', 'clickhouse-backup')"
 	tar -czf ${BACKUP_DIR_CLICKHOUSE}/clickhouse-${DATE}.tar.gz -C /var/backups/piper/clickhouse clickhouse-backup
 	ln -sfn ${BACKUP_DIR_CLICKHOUSE} ${BACKUP_LATEST_CLICKHOUSE}
 	rm -rf /var/backups/piper/clickhouse/clickhouse-backup
