@@ -86,18 +86,22 @@ hash and set `SWARM_STACK_NAME` to the stack being deployed.
 ## Docker
 
 ```shell
-docker node update --label-add clickhouse=true art-piper-1
-docker node update --label-add imgproxy=true art-piper-1
-docker node update --label-add kafka=true art-piper-1
-docker node update --label-add mongo=true art-piper-1
-docker node update --label-add piper-worker=true art-piper-2
-docker node update --label-add piper-backend=true art-piper-1
-docker node update --label-add piper-sockets=true art-piper-1
-docker node update --label-add piper-periodic=true art-piper-2
-docker node update --label-add piper-oauth=true art-piper-1
-docker node update --label-add redis=true art-piper-1
-docker node update --label-add seaweedfs=true art-piper-1
-docker node update --label-add seaweedfs-filer=true art-piper-1
+docker node update --label-add clickhouse=true piper-1
+docker node update --label-add imgproxy=true piper-1
+docker node update --label-add kafka=true piper-1
+docker node update --label-add mongo=true piper-1
+docker node update --label-add piper-worker=true piper-2
+docker node update --label-add piper-worker=true piper-3
+docker node update --label-add piper-backend=true piper-1
+docker node update --label-add piper-backend=true piper-3
+docker node update --label-add piper-sockets=true piper-1
+docker node update --label-add piper-sockets=true piper-3
+docker node update --label-add piper-periodic=true piper-2
+docker node update --label-add piper-periodic=true piper-3
+docker node update --label-add piper-oauth=true piper-1
+docker node update --label-add redis=true piper-1
+docker node update --label-add seaweedfs=true piper-1
+docker node update --label-add seaweedfs-filer=true piper-1
 ```
 
 ## Monitoring
@@ -122,6 +126,7 @@ GRANT dictGet ON piper.* TO grafana;
 
 CREATE USER piper IDENTIFIED BY 'llOQwFzqAE2Z0de0';
 GRANT ALL ON piper.* TO piper;
+GRANT TABLE ENGINE ON KAFKA TO piper;
 ```
 
 ## MCP server
