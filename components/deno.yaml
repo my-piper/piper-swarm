@@ -7,13 +7,12 @@ networks:
 
 services:
   deno:
-    image: ghcr.io/my-piper/piper-deno:sha-523b2ac
+    image: ghcr.io/my-piper/piper-deno:sha-ffea2a5
     networks:
       - deno
       - monitoring
-    environment:
-      - PER_WORKER_MEMORY_MB=128
-      - ALLOW_IMPORT_HOSTS=registry:8085
+    env_file:
+      - ../config/deno/deno.env
     deploy:
       replicas: ${DENO_REPLICAS:-5}
       labels:

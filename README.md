@@ -36,6 +36,19 @@ make up
 make status
 ```
 
+### Content Security Policy
+
+The backend's Traefik middleware sets the CSP. Its default permits Monaco's
+`blob:` workers (`worker-src 'self' blob:`) and embedded font
+(`font-src 'self' https://fonts.gstatic.com data:`), without allowing `blob:`
+or `data:` in `script-src`.
+
+`PIPER_CSP` in `config/swarm.env` overrides the entire default policy. For an
+existing deployment with a custom policy, add `worker-src 'self' blob:` and add
+`data:` to its existing `font-src` directive (do not duplicate directives).
+Run `make up` to apply the policy, then reload the editor and check the page's
+`Content-Security-Policy` response header and browser console.
+
 ### Piper rolling deployments
 
 `components/piper.yaml` uses one-at-a-time, start-first updates and rollbacks.
