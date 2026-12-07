@@ -7,12 +7,29 @@ networks:
 
 services:
   deno:
-    image: ghcr.io/my-piper/piper-deno:sha-ffea2a5
+    image: ghcr.io/my-piper/piper-deno:sha-8660b00
     networks:
       - deno
       - monitoring
     env_file:
       - ../config/deno/deno.env
+    # Ready once warmed up (WARMUP_IMPORTS), not ready while draining. The
+    # image has no curl.
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "deno",
+          "eval",
+          "const r = await fetch('http://localhost/readyz'); Deno.exit(r.ok ? 0 : 1)",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 3
+      start_period: 60s
+    # On SIGTERM a replica drains: it finishes its runs in flight, at most the
+    # 30 s load limit plus the 300 s longest script timeout
+    stop_grace_period: 330s
     deploy:
       replicas: ${DENO_REPLICAS:-5}
       labels:
