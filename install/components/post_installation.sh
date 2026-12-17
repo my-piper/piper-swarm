@@ -92,54 +92,6 @@ setup_seaweedfs() {
     log_info "SeaweedFS buckets and S3 access configuration completed."
 }
 
-setup_mongodb() {
-    log_warning "Initializing MongoDB collections for Piper..."
-    
-    # Get stack name from swarm.env if available
-    CONFIG_DIR="$(dirname "$(dirname "$script_dir")")/config"
-    STACK_NAME="piper"
-    if [ -f "$CONFIG_DIR/swarm.env" ]; then
-        TEMP_STACK_NAME=$(grep "^SWARM_STACK_NAME=" "$CONFIG_DIR/swarm.env" | cut -d'=' -f2)
-        if [ -n "$TEMP_STACK_NAME" ]; then
-            STACK_NAME=$TEMP_STACK_NAME
-        fi
-    fi
-    
-    COMPONENTS_DIR="$(dirname "$(dirname "$script_dir")")/components"
-    log_info "Deploying MongoDB initialization job..."
-    docker stack deploy -c "$COMPONENTS_DIR/jobs/mongo-init-job.yaml" ${STACK_NAME}
-    
-    # Wait a bit for the job to start
-    log_info "MongoDB initialization job is running..."
-    sleep 20
-    
-    log_info "MongoDB initialization completed."
-}
-
-setup_clickhouse() {
-    log_warning "Initializing Clickhouse for Piper..."
-    
-    # Get stack name from swarm.env if available
-    CONFIG_DIR="$(dirname "$(dirname "$script_dir")")/config"
-    STACK_NAME="piper"
-    if [ -f "$CONFIG_DIR/swarm.env" ]; then
-        TEMP_STACK_NAME=$(grep "^SWARM_STACK_NAME=" "$CONFIG_DIR/swarm.env" | cut -d'=' -f2)
-        if [ -n "$TEMP_STACK_NAME" ]; then
-            STACK_NAME=$TEMP_STACK_NAME
-        fi
-    fi
-    
-    COMPONENTS_DIR="$(dirname "$(dirname "$script_dir")")/components"
-    log_info "Deploying Clickhouse initialization job..."
-    docker stack deploy -c "$COMPONENTS_DIR/jobs/clickhouse-init-job.yaml" ${STACK_NAME}
-    
-    # Wait a bit for the job to start
-    log_info "Clickhouse initialization job is running..."
-    sleep 20
-    
-    log_info "Clickhouse initialization completed."
-}
-
 create_admin() {
     log_warning "Creating admin user for Piper..."
     
@@ -263,9 +215,8 @@ post_installation() {
 
     setup_seaweedfs
 
+    # The migrations already ran in `make up` (install/components/migrate.sh).
     wait_for_piper_backend
-    setup_mongodb
-    setup_clickhouse
     create_admin
     import_packages
     import_pipelines
