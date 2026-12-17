@@ -7,7 +7,7 @@ services:
   package-import:
     image: ghcr.io/my-piper/piper:${PIPER_IMAGE_TAG}
     env_file:
-      - ../../config/piper.env
+      - ../../config/piper/piper.env
     networks:
       - database
     entrypoint: ["/bin/bash", "-c"]

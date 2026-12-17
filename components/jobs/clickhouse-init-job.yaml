@@ -1,18 +1,22 @@
 ---
+# Runs in its own stack (install/components/migrate.sh) and joins the main
+# stack's database network.
 networks:
   database:
-    driver: overlay
+    external: true
+    name: ${SWARM_STACK_NAME}_database
 
 services:
   clickhouse-init:
     image: ghcr.io/my-piper/piper:${PIPER_IMAGE_TAG}
     env_file:
-      - ../../config/piper.env
+      - ../../config/piper/piper.env
     networks:
       - database
     command: ["clickhouse-migrate"]
     deploy:
       mode: replicated-job
+      # No retries: a failed migration leaves the database dirty, and a retry
+      # would only fail with "Dirty database version" and hide the real error.
       restart_policy:
-        condition: on-failure
-        max_attempts: 3
+        condition: none

@@ -26,6 +26,16 @@ BACKUP_LATEST_CONFIGS=${BACKUP_DIR}/configs/latest
 
 BACKUP_CONFIG_ARCHIVE=${BACKUP_DIR_CONFIGS}/$(shell date +%d%m%Y_%H-%M).tar.gz
 
+# Applies the Mongo and ClickHouse migrations of PIPER_IMAGE_TAG; stops on failure.
+.PHONY: migrate
+migrate:
+	./install/components/migrate.sh
+
+# Migrates before rolling the services. SKIP_MIGRATE=1 skips it, e.g. to roll
+# back to an older image, whose migrations end below the database's version.
+ifneq ($(SKIP_MIGRATE),1)
+up: migrate
+endif
 up: export SEAWEEDFS_FILER_CONFIG_HASH := $(shell sha256sum config/seaweedfs/filer.toml | cut -c1-16)
 up:
 	docker stack deploy ${SWARM_FILES} ${SWARM_STACK_NAME} --prune --with-registry-auth
