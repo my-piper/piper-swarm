@@ -24,6 +24,10 @@ x-piper: &piper
     - ../config/piper/piper.env
   stop_grace_period: 60s
   healthcheck: *livez
+  # promtail ships the logs of the containers with this label
+  # (config/promtail/config.yaml)
+  labels:
+    - "logs=piper"
 
 x-deploy: &deploy
   update_config:

@@ -13,6 +13,9 @@ services:
       - monitoring
     env_file:
       - ../config/deno/deno.env
+    # promtail ships its logs (config/promtail/config.yaml)
+    labels:
+      - "logs=piper"
     # Ready once warmed up (WARMUP_IMPORTS), not ready while draining. The
     # image has no curl.
     healthcheck:
