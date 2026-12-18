@@ -26,6 +26,9 @@ services:
       - /var/lib/docker/containers:/var/lib/docker/containers
     env_file:
       - ../config/promtail/config.env
+    # the stack whose containers it ships (config/promtail/config.yaml)
+    environment:
+      STACK: ${SWARM_STACK_NAME}
     command:
       - "-config.file=/etc/promtail/config.yaml"
       - "-config.expand-env=true"
