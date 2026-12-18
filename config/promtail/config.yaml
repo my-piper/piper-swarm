@@ -40,6 +40,16 @@ scrape_configs:
       - labels:
           level:
           logger:
+      # a label value only from pino: a JSON line some other code printed must
+      # not mint label values (the line itself is kept as it is)
+      - match:
+          selector: '{level!~"trace|debug|info|warn|error|fatal"}'
+          stages:
+            - labeldrop: [level]
+      - match:
+          selector: '{logger!~"[a-z0-9][a-z0-9/_-]{0,59}"}'
+          stages:
+            - labeldrop: [logger]
       - static_labels:
           env: ${ENV}
           project: ${PROJECT}
