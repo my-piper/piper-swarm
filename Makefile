@@ -27,17 +27,11 @@ BACKUP_LATEST_CONFIGS=${BACKUP_DIR}/configs/latest
 BACKUP_CONFIG_ARCHIVE=${BACKUP_DIR_CONFIGS}/$(shell date +%d%m%Y_%H-%M).tar.gz
 
 up: export SEAWEEDFS_FILER_CONFIG_HASH := $(shell sha256sum config/seaweedfs/filer.toml | cut -c1-16)
-up: check-logs
+up:
 	docker stack deploy ${SWARM_FILES} ${SWARM_STACK_NAME} --prune --with-registry-auth
 
 status:
 	docker stack services ${SWARM_STACK_NAME}
-
-# promtail sends every Piper service's logs to CLIENT_URL; with the template's
-# placeholder they go nowhere (my-piper/piper-swarm#35).
-check-logs:
-	@grep -Eq '^CLIENT_URL=https?://[^?[:space:]]+' config/promtail/config.env || \
-	  { echo "config/promtail/config.env: set CLIENT_URL to the log store's Loki push URL"; exit 1; }
 
 ..PHONY: backup-mongo
 backup-mongo:

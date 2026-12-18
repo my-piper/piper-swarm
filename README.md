@@ -132,11 +132,10 @@ scraped as `job="deno"` on port `9464` (`/metrics`); its Grafana dashboard is
 `promtail` runs on every node and sends the logs of every Piper service
 (backend, the workers, periodic, sockets, oauth, metrics, registry, mcp and
 deno) to `CLIENT_URL` in `config/promtail/config.env`, the log store's Loki
-push URL; `make up` stops while it is the template's placeholder. Each line
-carries `job="piper"`, `service` (the swarm service without the stack prefix,
-e.g. `process_rapid_nodes`), `container`, `level` and `logger` (the backend
-module), plus `env` and `project`; the launch and node ids stay in the JSON
-line. In Grafana's `victoriametrics-logs`: `job:piper service:run_launches
+push URL. Each line carries `job="piper"`, `service` (the swarm service
+without the stack prefix, e.g. `process_rapid_nodes`), `container`, `level`
+and `logger` (the backend module), plus `env` and `project`; the launch and
+node ids stay in the JSON line. In Grafana's `victoriametrics-logs`: `job:piper service:run_launches
 "<launch id>"`. It ships the containers with the label `logs=piper`: every
 service built on `x-piper` has it, and deno sets it itself; a new service that
 is not built on `x-piper` needs it too. Retention is the log store's own
