@@ -123,6 +123,13 @@ services:
         - "traefik.http.services.backend.loadbalancer.healthcheck.path=/readyz"
         - "traefik.http.services.backend.loadbalancer.healthcheck.interval=5s"
         - "traefik.http.services.backend.loadbalancer.healthcheck.timeout=3s"
+        # A browser stays on one replica, so during a rolling update a page
+        # loads its lazy chunks from the build that served its index.html.
+        - "traefik.http.services.backend.loadbalancer.sticky.cookie=true"
+        - "traefik.http.services.backend.loadbalancer.sticky.cookie.name=piper_backend"
+        - "traefik.http.services.backend.loadbalancer.sticky.cookie.httponly=true"
+        - "traefik.http.services.backend.loadbalancer.sticky.cookie.secure=true"
+        - "traefik.http.services.backend.loadbalancer.sticky.cookie.samesite=lax"
         # The probes are for Swarm and Traefik, which call the task directly:
         # refuse them at the edge. Express matches routes case-insensitively
         # and with a trailing slash, so the rule must too.
