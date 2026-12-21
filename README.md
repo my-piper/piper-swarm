@@ -36,6 +36,58 @@ make up
 make status
 ```
 
+### Deploying a new image
+
+Set `PIPER_IMAGE_TAG` in `config/swarm.env` and run `make up`. Before it rolls
+the services, `make up` runs `make migrate` (`install/components/migrate.sh`):
+
+1. It deploys `mongo`, `redis`, `clickhouse` and `kafka` without `--prune` and
+   waits until they run. Unchanged services are left as they are.
+2. It runs `components/jobs/mongo-init-job.yaml`, then
+   `clickhouse-init-job.yaml`, each in a short-lived stack
+   `${SWARM_STACK_NAME}-migrate` on the main stack's `database` network. It
+   prints each job's log and removes the stack afterwards.
+3. When a job fails, or does not finish within `MIGRATE_TIMEOUT` seconds
+   (default 1800), it stops with an error and the services stay on their
+   current image.
+
+Migrations that are already applied are skipped, so a deploy with nothing
+pending only spends the time to start the two jobs. `make migrate` also runs on
+its own. Take a backup first (`make backup-mongo`, `make backup-clickhouse`)
+when the image ships migrations that rewrite or delete data.
+
+**Rolling back** to an older image: run `make up SKIP_MIGRATE=1`. The older
+image's migrations end below the database's version, so its `migrate up` fails.
+Migrations stay applied; they must remain compatible with the previous image.
+
+### When a migration fails
+
+A failed migration leaves golang-migrate's `schema_migrations` marked dirty at
+that version, and every later run fails with `Dirty database version N` until
+it is cleared:
+
+1. Read the job's log that `make migrate` printed: it names the version and the
+   error.
+2. Fix the cause. A migration file is not applied atomically: undo the part of
+   migration N that ran, or finish it by hand.
+3. Mark the version clean: `force N-1` to run N again, or `force N` if you
+   finished it by hand. For Mongo:
+
+   ```shell
+   docker service create --name piper-migrate-force --mode replicated-job \
+     --restart-condition none --with-registry-auth \
+     --network ${SWARM_STACK_NAME}_database --env-file config/piper/piper.env \
+     --entrypoint bash ghcr.io/my-piper/piper:${PIPER_IMAGE_TAG} \
+     -c 'migrate -path=../migrations/mongo -database="$MONGO_URL/$MONGO_DB" force <N>'
+   docker service logs piper-migrate-force
+   docker service rm piper-migrate-force
+   ```
+
+   For ClickHouse, use `-path=../migrations/clickhouse` and the database URL
+   that `backend/packages/migrations/clickhouse-database.ts` in the piper repo
+   builds.
+4. Run `make up` again.
+
 ### Content Security Policy
 
 The backend's Traefik middleware sets the CSP. Its default permits Monaco's
