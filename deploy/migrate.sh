@@ -2,16 +2,17 @@
 # Applies the Mongo and ClickHouse migrations of PIPER_IMAGE_TAG before a deploy.
 #
 # Run by `make migrate`, which `make up` runs first (skip it with SKIP_MIGRATE=1).
-# Starts the data services the migrations need, then runs each migration job
-# in its own short-lived stack and waits for it. Exits non-zero on the first
-# failed job, so the services are never rolled onto a schema that is behind.
+# Runs each migration job in its own short-lived stack and waits for it. Exits
+# non-zero on the first failed job, so the services are never rolled onto a
+# schema that is behind. It never touches the main stack's services: on a new
+# environment `make install` starts the databases first.
 
 set -euo pipefail
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-root_dir="$(dirname "$(dirname "$script_dir")")"
+root_dir="$(dirname "$script_dir")"
 # shellcheck source=install/components/wait_for_service.sh
-source "$script_dir/wait_for_service.sh"
+source "$root_dir/install/components/wait_for_service.sh"
 
 : "${SWARM_STACK_NAME:?is not set, run through make or export config/swarm.env}"
 : "${PIPER_IMAGE_TAG:?is not set, run through make or export config/swarm.env}"
@@ -21,21 +22,18 @@ components_dir="$root_dir/components"
 migrate_stack="${SWARM_STACK_NAME}-migrate"
 poll_interval=5
 
-# Deployed without --prune: only these services are created or updated, the
-# rest of the stack keeps running. clickhouse.yaml declares no networks of its
-# own, so the files are deployed together.
-data_components=(mongo redis clickhouse redpanda)
+# Services the migrations need. They must already run: this script never
+# creates or updates them.
 data_services=(mongo redis clickhouse kafka)
 
-deploy_data_services() {
-    local files=()
-    for component in "${data_components[@]}"; do
-        files+=(-c "$components_dir/$component.yaml")
+check_data_services() {
+    local service
+    for service in "${data_services[@]}"; do
+        if ! is_service_running "$SWARM_STACK_NAME" "$service"; then
+            log_error "${SWARM_STACK_NAME}_${service} is not running. On a new environment run 'make install'."
+            return 1
+        fi
     done
-
-    log_info "Deploying data services: ${data_services[*]}"
-    docker stack deploy "${files[@]}" "$SWARM_STACK_NAME" --with-registry-auth
-    wait_for_services "$SWARM_STACK_NAME" "${data_services[@]}"
 }
 
 remove_migrate_stack() {
@@ -93,7 +91,7 @@ run_job() {
 main() {
     trap remove_migrate_stack EXIT
 
-    deploy_data_services
+    check_data_services
     remove_migrate_stack
 
     run_job mongo-init

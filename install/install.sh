@@ -35,7 +35,7 @@ setup_dirs
 
 # Deploy the stack
 log_info "Deploying the stack..."
-make up
+make install
  
 # Run post-installation tasks
 post_installation
