@@ -15,7 +15,12 @@ services:
       - database
     volumes:
       - mongo-data:/data/db
-
+    # Mongo derives its connection limit from the open-files limit: at 1024 it
+    # accepts only 409 connections (#37).
+    ulimits:
+      nofile:
+        soft: 64000
+        hard: 64000
     deploy:
       placement:
         constraints:
