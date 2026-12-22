@@ -40,7 +40,7 @@ make status
 ### Deploying a new image
 
 Set `PIPER_IMAGE_TAG` in `config/swarm.env` and run `make up`. Before it rolls
-the services, `make up` runs `make migrate` (`install/components/migrate.sh`):
+the services, `make up` runs `make migrate` (`deploy/migrate.sh`):
 
 1. It checks that `mongo`, `redis`, `clickhouse` and `kafka` are running and
    stops if one is not. It never creates or updates them, so changes to their

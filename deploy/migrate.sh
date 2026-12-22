@@ -10,9 +10,9 @@
 set -euo pipefail
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-root_dir="$(dirname "$(dirname "$script_dir")")"
+root_dir="$(dirname "$script_dir")"
 # shellcheck source=install/components/wait_for_service.sh
-source "$script_dir/wait_for_service.sh"
+source "$root_dir/install/components/wait_for_service.sh"
 
 : "${SWARM_STACK_NAME:?is not set, run through make or export config/swarm.env}"
 : "${PIPER_IMAGE_TAG:?is not set, run through make or export config/swarm.env}"

@@ -29,7 +29,7 @@ BACKUP_CONFIG_ARCHIVE=${BACKUP_DIR_CONFIGS}/$(shell date +%d%m%Y_%H-%M).tar.gz
 # Applies the Mongo and ClickHouse migrations of PIPER_IMAGE_TAG; stops on failure.
 .PHONY: migrate
 migrate:
-	./install/components/migrate.sh
+	./deploy/migrate.sh
 
 # First deploy of a new environment: starts the databases, then deploys as `up`.
 .PHONY: install

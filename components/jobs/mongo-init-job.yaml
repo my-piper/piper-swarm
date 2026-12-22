@@ -1,5 +1,5 @@
 ---
-# Runs in its own stack (install/components/migrate.sh) and joins the main
+# Runs in its own stack (deploy/migrate.sh) and joins the main
 # stack's database network.
 networks:
   database:
