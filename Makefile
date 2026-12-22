@@ -31,8 +31,15 @@ BACKUP_CONFIG_ARCHIVE=${BACKUP_DIR_CONFIGS}/$(shell date +%d%m%Y_%H-%M).tar.gz
 migrate:
 	./install/components/migrate.sh
 
-# Migrates before rolling the services. SKIP_MIGRATE=1 skips it, e.g. to roll
-# back to an older image, whose migrations end below the database's version.
+# First deploy of a new environment: starts the databases, then deploys as `up`.
+.PHONY: install
+install:
+	./install/components/start_data_services.sh
+	$(MAKE) up
+
+# Updates a running stack: migrates, then rolls the changed services.
+# SKIP_MIGRATE=1 skips the migrations, e.g. to roll back to an older image,
+# whose migrations end below the database's version.
 ifneq ($(SKIP_MIGRATE),1)
 up: migrate
 endif

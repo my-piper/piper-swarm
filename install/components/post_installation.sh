@@ -215,7 +215,7 @@ post_installation() {
 
     setup_seaweedfs
 
-    # The migrations already ran in `make up` (install/components/migrate.sh).
+    # The migrations already ran in `make install` (install/components/migrate.sh).
     wait_for_piper_backend
     create_admin
     import_packages

@@ -32,7 +32,8 @@ git clone https://gitlab.com/generative-core/piper/devops/platform.git ./devops
 ## Run system
 
 ```bash
-make up
+make install   # first deploy of a new environment: starts the databases first
+make up        # every later deploy
 make status
 ```
 
@@ -41,8 +42,9 @@ make status
 Set `PIPER_IMAGE_TAG` in `config/swarm.env` and run `make up`. Before it rolls
 the services, `make up` runs `make migrate` (`install/components/migrate.sh`):
 
-1. It deploys `mongo`, `redis`, `clickhouse` and `kafka` without `--prune` and
-   waits until they run. Unchanged services are left as they are.
+1. It checks that `mongo`, `redis`, `clickhouse` and `kafka` are running and
+   stops if one is not. It never creates or updates them, so changes to their
+   own files are applied by the main deploy, after the migrations.
 2. It runs `components/jobs/mongo-init-job.yaml`, then
    `clickhouse-init-job.yaml`, each in a short-lived stack
    `${SWARM_STACK_NAME}-migrate` on the main stack's `database` network. It
