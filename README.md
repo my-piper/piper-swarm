@@ -14,8 +14,6 @@ fs.configure -locationPrefix=/buckets/outputs/ -ttl=2w -volumeGrowthCount=1 -rep
 s3.configure -user=anonymous -actions=Read:artefacts,Read:outputs,Read:assets -apply
 s3.configure -access_key=${S3_ACCESS_KEY} -secret_key=${S3_SECRET_KEY} -user=piper -actions=Read:artefacts,Write:artefacts,Read:outputs,Write:outputs,Read:assets,Write:assets,Read:registry,Write:registry -apply
 
-s3.configure -access_key=4f892d9edc9331b338f7b0ac204c6e88 -secret_key=f9fd903b3a26ee66222d3794eb2a4827 -user=piper -actions=Read:artefacts,Write:artefacts,Read:outputs,Write:outputs,Read:assets,Write:assets,Read:registry,Write:registry -apply
-
 s3.configure -user=piper -delete -apply
 ```
 
