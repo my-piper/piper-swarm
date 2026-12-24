@@ -7,15 +7,30 @@
 from `weed shell` execute:
 
 ```shell
+s3.bucket.create -name failed
+
 fs.configure -locationPrefix=/buckets/artefacts/ -ttl=2w -volumeGrowthCount=1 -replication=000 -apply
 fs.configure -locationPrefix=/buckets/assets/ -ttl=6M -volumeGrowthCount=1 -replication=000 -apply
 fs.configure -locationPrefix=/buckets/outputs/ -ttl=2w -volumeGrowthCount=1 -replication=000 -apply
+fs.configure -locationPrefix=/buckets/failed/ -ttl=4w -volumeGrowthCount=1 -replication=000 -apply
 
-s3.configure -user=anonymous -actions=Read:artefacts,Read:outputs,Read:assets -apply
-s3.configure -access_key=${S3_ACCESS_KEY} -secret_key=${S3_SECRET_KEY} -user=piper -actions=Read:artefacts,Write:artefacts,Read:outputs,Write:outputs,Read:assets,Write:assets,Read:registry,Write:registry -apply
+s3.configure -user=anonymous -actions=Read:artefacts,Read:outputs,Read:assets,Read:failed -apply
+s3.configure -access_key=${S3_ACCESS_KEY} -secret_key=${S3_SECRET_KEY} -user=piper -actions=Read:artefacts,Write:artefacts,Read:outputs,Write:outputs,Read:assets,Write:assets,Read:registry,Write:registry,Read:failed,Write:failed -apply
 
 s3.configure -user=piper -delete -apply
 ```
+
+Piper copies the files of failed Launches to the `failed` bucket when
+`FAILED_BUCKET_NAME=failed` is set in `piper.env`. Create the bucket and its
+access rules first, and keep its `ttl` longer than that of `artefacts` and
+`outputs`.
+
+Run only one `seaweedfs-filer`, and keep its update order `stop-first`. Two
+filers that share the name `seaweedfs-filer` leave one without new volume
+locations as soon as the other stops: S3 copies then answer 500 with
+`no location found for volume`, and the master and that filer use a full CPU
+core or more. To recover, run
+`docker service update --force piper_seaweedfs-filer`.
 
 ## Load configs
 
