@@ -22,6 +22,9 @@ x-piper: &piper
   image: ghcr.io/my-piper/piper:${PIPER_IMAGE_TAG}
   env_file:
     - ../config/piper/piper.env
+  # the machine a Sentry event comes from; without it, the container's id
+  environment:
+    SENTRY_NAME: "{{.Node.Hostname}}"
   stop_grace_period: 60s
   healthcheck: *livez
 
