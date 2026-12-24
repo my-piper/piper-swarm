@@ -104,6 +104,15 @@ services:
       - source: seaweedfs-filer
         target: /etc/seaweedfs/filer.toml
     deploy:
+      # One filer at a time, during updates too. The master (3.99) sends new
+      # volume locations to filers by name: when one of two filers with the same
+      # -ip stops, the other gets no more, and S3 copies answer 500.
+      replicas: 1
+      update_config:
+        order: stop-first
+        failure_action: rollback
+      rollback_config:
+        order: stop-first
       placement:
         constraints:
           - node.labels.seaweedfs-filer==true
